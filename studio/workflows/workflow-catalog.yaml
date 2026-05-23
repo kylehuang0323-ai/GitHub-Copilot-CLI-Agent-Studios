@@ -1,0 +1,286 @@
+version: 1
+catalog: software-project-workflows
+title: General Software Project Workflow Catalog
+language: zh-CN
+description: >-
+  面向通用软件项目的七阶段工作流目录，覆盖从概念、设计、架构、预生产、生产、打磨到发布的标准推进路径。
+  每个阶段定义目标、步骤、必需产出物、进入条件和退出标准，适合作为 Studio 中的 workflow definition baseline。
+global_rules:
+  progression_policy:
+    - 阶段默认按顺序推进：concept -> design -> architecture -> pre-production -> production -> polish -> release
+    - 只有当前阶段的 required artifacts 存在且 exit criteria 满足时，才能标记为 completed
+    - 若后续阶段发现高风险假设失效，可回退到任意前置阶段，但必须记录原因、影响范围和重新评审结果
+    - 所有阶段都应维护 traceability，确保 concept、design、architecture、stories、tests、release artifacts 可以相互引用
+  quality_policy:
+    - 文档应包含 owner、last_updated、status、open_questions 等元数据
+    - 高风险决策必须记录 rationale 与 trade-off
+    - 任何 blocker 都应在进入下一阶段前显性化并分配 owner
+  artifact_policy:
+    - required_artifacts 为最小集合，团队可按项目类型扩展 supporting artifacts
+    - artifact 缺失时允许保存 draft，但不应通过阶段 gate
+
+phases:
+  - id: concept
+    name: 概念阶段
+    summary: 定义产品愿景、MVP 范围与初始技术方向。
+    entry_conditions:
+      - 项目处于 idea、探索、立项或方向重构阶段
+      - 团队需要统一目标用户、问题定义和优先级
+    required_artifacts:
+      - design/docs/project-concept.md
+      - design/docs/scope-definition.md
+    exit_criteria:
+      - 明确的产品愿景
+      - 技术栈选定
+      - MVP范围确定
+    steps:
+      - id: start
+        name: 引导式入门
+        intent: 检测项目状态并识别用户当前所处阶段
+        outputs:
+          - 当前假设列表
+          - 已知限制与关键未知项
+      - id: brainstorm
+        name: 头脑风暴
+        intent: 通过用户画像、价值主张画布和竞品分析探索方向
+        outputs:
+          - persona 概述
+          - value proposition 候选
+          - competitive insights
+      - id: define-scope
+        name: 范围定义
+        intent: 明确 MVP、核心功能、非功能需求和 out of scope
+        outputs:
+          - MVP scope
+          - prioritized feature list
+          - NFR baseline
+      - id: tech-selection
+        name: 技术选型
+        intent: 基于需求、团队能力和成本进行技术栈推荐
+        outputs:
+          - stack recommendation
+          - trade-off notes
+
+  - id: design
+    name: 设计阶段
+    summary: 将产品方向转化为模块设计、接口契约、数据模型与用户流程。
+    entry_conditions:
+      - concept 阶段已完成
+      - MVP 功能和边界已被确认
+    required_artifacts:
+      - design/docs/*.md
+      - design/architecture/
+    exit_criteria:
+      - 所有核心模块设计完成
+      - 通过设计评审
+    steps:
+      - id: design-system
+        name: 系统设计
+        intent: 为核心模块输出详细设计文档
+      - id: api-design
+        name: API设计
+        intent: 定义 OpenAPI specs、GraphQL schema 或 event contracts
+      - id: data-model
+        name: 数据模型
+        intent: 建立 ERD、schema definitions 和 data flow diagrams
+      - id: ux-flow
+        name: 用户流程
+        intent: 设计关键用户旅程与异常路径
+      - id: design-review
+        name: 设计评审
+        intent: 做跨模块一致性和可实现性检查
+
+  - id: architecture
+    name: 架构阶段
+    summary: 固化系统蓝图、关键决策与依赖关系。
+    entry_conditions:
+      - design 阶段核心文档已完成
+      - 核心接口和数据模型已稳定
+    required_artifacts:
+      - docs/architecture/*.md
+      - docs/adr/*.md
+    exit_criteria:
+      - 架构文档完成
+      - 至少3个基础ADR
+      - 通过架构评审
+    steps:
+      - id: create-architecture
+        name: 架构文档
+        intent: 输出系统整体架构蓝图
+      - id: architecture-decision
+        name: ADR记录
+        intent: 记录关键技术决策与影响
+      - id: dependency-map
+        name: 依赖图
+        intent: 可视化模块、服务和外部系统依赖
+      - id: architecture-review
+        name: 架构评审
+        intent: 验证完整性、可扩展性和安全性
+
+  - id: pre-production
+    name: 预生产阶段
+    summary: 将设计与架构成果转化为可执行交付计划。
+    entry_conditions:
+      - architecture 阶段通过评审
+      - 团队准备进入 Sprint 执行模式
+    required_artifacts:
+      - production/epics/
+      - production/sprints/
+    exit_criteria:
+      - 至少1个Epic完成Story拆分
+      - 测试框架就位
+      - 第一个Sprint已规划
+    steps:
+      - id: create-epics
+        name: 创建Epic
+        intent: 组织 MVP backlog 和业务能力边界
+      - id: create-stories
+        name: 拆分Story
+        intent: 生成可实现、可测试、可验收的故事
+      - id: test-setup
+        name: 测试框架
+        intent: 搭建测试基础设施和 CI pipeline
+      - id: sprint-plan
+        name: Sprint规划
+        intent: 规划首个 Sprint 目标、容量和优先级
+      - id: prototype
+        name: 原型验证
+        intent: 快速验证关键技术风险
+
+  - id: production
+    name: 生产阶段
+    summary: 以 Story 为单位持续开发、验证和集成 MVP。
+    entry_conditions:
+      - pre-production 已建立 ready backlog
+      - CI 与测试基础设施可用
+    required_artifacts:
+      - src/
+      - tests/
+      - production/sprints/
+    exit_criteria:
+      - 所有MVP Story完成
+      - 测试通过
+      - 无阻塞Bug
+    steps:
+      - id: dev-story
+        name: 开发Story
+        intent: 实现下一个 ready Story
+      - id: code-review
+        name: 代码评审
+        intent: 做架构合规性和代码质量检查
+      - id: story-done
+        name: Story完成
+        intent: 验证验收标准并关闭故事
+      - id: sprint-status
+        name: Sprint状态
+        intent: 生成快速进度快照
+      - id: bug-report
+        name: Bug报告
+        intent: 记录、分类并跟踪缺陷
+      - id: retrospective
+        name: 回顾会
+        intent: 复盘 Sprint 并生成改进行动
+
+  - id: polish
+    name: 打磨阶段
+    summary: 系统性提升性能、安全、无障碍和可维护性。
+    entry_conditions:
+      - MVP 核心功能已完成
+      - 系统具备候选发布版本
+    required_artifacts:
+      - docs/reviews/
+      - production/tech-debt.md
+    exit_criteria:
+      - 性能达标
+      - 安全审计通过
+      - 关键技术债已处理
+    steps:
+      - id: perf-profile
+        name: 性能分析
+        intent: 识别并优化 CPU、内存、I/O 瓶颈
+      - id: security-audit
+        name: 安全审计
+        intent: 执行 OWASP 检查、依赖扫描和渗透测试
+      - id: accessibility-review
+        name: 无障碍审查
+        intent: 验证 WCAG 合规性
+      - id: tech-debt
+        name: 技术债务
+        intent: 识别、排序并处理关键技术债
+      - id: load-test
+        name: 压力测试
+        intent: 验证并发、负载和峰值表现
+
+  - id: release
+    name: 发布阶段
+    summary: 以可控方式完成上线、监控和回滚准备。
+    entry_conditions:
+      - polish 阶段质量门禁通过
+      - 候选版本完成发布准备
+    required_artifacts:
+      - production/releases/
+      - CHANGELOG.md
+    exit_criteria:
+      - 所有清单通过
+      - 部署方案确认
+      - 回滚方案就位
+    steps:
+      - id: release-checklist
+        name: 发布清单
+        intent: 执行跨职能预发布验证
+      - id: changelog
+        name: 变更日志
+        intent: 从 git 历史自动生成发布说明
+      - id: deployment-plan
+        name: 部署方案
+        intent: 定义 blue-green、canary 或 rolling 策略
+      - id: rollback-plan
+        name: 回滚方案
+        intent: 准备失败场景下的回退策略
+      - id: launch-checklist
+        name: 上线清单
+        intent: 完成最终上线前确认
+
+progression_rules:
+  - from: concept
+    to: design
+    requires:
+      - design/docs/project-concept.md
+      - design/docs/scope-definition.md
+      - concept.exit_criteria_met
+  - from: design
+    to: architecture
+    requires:
+      - design.review_passed
+      - core_module_designs_complete
+  - from: architecture
+    to: pre-production
+    requires:
+      - architecture.review_passed
+      - adr_count >= 3
+      - dependency_map_complete
+  - from: pre-production
+    to: production
+    requires:
+      - epic_breakdown_complete
+      - test_framework_ready
+      - sprint_one_planned
+  - from: production
+    to: polish
+    requires:
+      - mvp_stories_complete
+      - blocking_bugs = 0
+      - test_suite_green
+  - from: polish
+    to: release
+    requires:
+      - performance_targets_met
+      - security_review_passed
+      - critical_tech_debt_resolved_or_accepted
+  - from: release
+    to: completed
+    requires:
+      - release_checklists_passed
+      - deployment_plan_approved
+      - rollback_plan_ready
+      - post_release_monitoring_stable
